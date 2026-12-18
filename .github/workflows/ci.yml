@@ -1,0 +1,31 @@
+name: CI
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+          cache: pip
+      - name: Install test dependencies
+        run: python -X utf8 -m pip install -r requirements.txt
+        shell: pwsh
+      - name: Compile all Python sources
+        run: Get-ChildItem -Recurse -Filter *.py | ForEach-Object { python -X utf8 -m py_compile $_.FullName; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }
+        shell: pwsh
+      - name: Unit tests
+        run: python -X utf8 -m unittest discover -s tests -v
+        shell: pwsh
+      - name: Verify original logo SHA-256 and pixel identity
+        run: python -X utf8 verify_logo.py
+        shell: pwsh

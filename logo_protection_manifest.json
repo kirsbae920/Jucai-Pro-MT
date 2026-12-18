@@ -1,0 +1,25 @@
+{
+  "brand_asset_policy": "LOCKED - the user-uploaded original image is the sole authoritative master. Never redraw, regenerate, recolor, crop, retouch, replace, or otherwise alter its artwork.",
+  "source": "The original uploaded WEBP is included byte-for-byte as the master. The PNG display asset is pixel-identical after decoding. The ICO is a fixed Windows icon derivative and is SHA-256 locked.",
+  "original_master": {
+    "file": "聚财_logo_original.webp",
+    "sha256": "8281c06e90eb4f393aad91d7d84850130b70938c49fc8f5c2b73b0c81f0c7527",
+    "dimensions": "1024x1024",
+    "format": "WEBP"
+  },
+  "display_asset": {
+    "file": "聚财_logo.png",
+    "sha256": "f20cf45938f7d7030093983d8c52036f76f63f799b49d48c1f964f2e742706d6",
+    "pixel_identity_check": "decoded RGB pixels must exactly match original_master"
+  },
+  "windows_icon": {
+    "file": "聚财_logo.ico",
+    "sha256": "7155b0a9d550c8d50455bec39cb70bcf79eff40b6356e50cd6b0031b506be206"
+  },
+  "usage": [
+    "Main window header uses 聚财_logo.png, pixel-identical to the original master.",
+    "Window/taskbar icon uses the SHA-256-locked 聚财_logo.ico derivative.",
+    "PyInstaller executable icon uses the same SHA-256-locked 聚财_logo.ico derivative.",
+    "The original uploaded WEBP is retained unchanged as the authoritative master and must never be modified."
+  ]
+}

@@ -1,0 +1,26 @@
+[
+  {
+    "id": "consented-001",
+    "name": "示例资料A",
+    "consent": true,
+    "gender": "女",
+    "age": 42,
+    "country": "United States",
+    "state": "California",
+    "city": "San Francisco",
+    "asset_value": 500000,
+    "property_value": 900000
+  },
+  {
+    "id": "excluded-002",
+    "name": "示例资料B",
+    "consent": false,
+    "gender": "男",
+    "age": 51,
+    "country": "United States",
+    "state": "California",
+    "city": "Los Angeles",
+    "asset_value": 1200000,
+    "property_value": 1500000
+  }
+]

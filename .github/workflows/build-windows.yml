@@ -1,0 +1,47 @@
+name: Build Windows Release
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+          cache: pip
+      - name: Install
+        shell: cmd
+        run: python -X utf8 -m pip install --upgrade pip && python -X utf8 -m pip install -r requirements.txt
+      - name: Compile, test and logo check
+        shell: cmd
+        run: python -X utf8 -m compileall -q . && python -X utf8 -m unittest discover -s tests -v && python -X utf8 verify_logo.py
+      - name: Build onedir
+        shell: cmd
+        run: python -X utf8 -m PyInstaller --noconfirm --clean --windowed --onedir --name "聚财MAX-MT" --icon "聚财_logo.ico" --collect-all PySide6 --collect-all PySide6.QtWebEngineCore --collect-all PySide6.QtWebEngineWidgets --collect-all openpyxl --collect-all websocket --collect-all ijson --hidden-import core.public_data_sources --hidden-import core.scale_engine --hidden-import core.stream_importer --hidden-import core.data_engine --hidden-import core.query_cache --add-data "聚财_logo.png;." --add-data "聚财_logo.ico;." --add-data "聚财_logo_original.webp;." phoenix_v2/main.py
+      - name: Verify artifact
+        shell: pwsh
+        run: |
+          if (!(Test-Path 'dist/聚财MAX-MT/聚财MAX-MT.exe')) { throw 'EXE missing' }
+          python -X utf8 verify_logo.py --package dist/聚财MAX-MT
+      - name: Package Windows directory
+        shell: pwsh
+        run: Compress-Archive -Path 'dist/聚财MAX-MT/*' -DestinationPath 'dist/聚财MAX-MT-Windows-x64.zip' -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 聚财MAX-MT-Windows-x64
+          path: dist/聚财MAX-MT-Windows-x64.zip
+          if-no-files-found: error
+      - name: Publish GitHub Release on tag
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/聚财MAX-MT-Windows-x64.zip
+          generate_release_notes: true

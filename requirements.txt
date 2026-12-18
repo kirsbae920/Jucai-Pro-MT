@@ -1,0 +1,10 @@
+PySide6==6.8.3
+requests>=2.31,<3
+openpyxl>=3.1,<4
+xlrd>=2.0,<3
+pyinstaller>=6.0,<7
+websocket-client>=1.7,<2
+ijson>=3.2
+Pillow>=10.0
+psutil>=5.9,<7
+zipcodes==3.0.1

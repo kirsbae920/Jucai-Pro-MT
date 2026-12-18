@@ -1,0 +1,145 @@
+{
+  "public_data": {
+    "sources": {
+      "sec_company_submissions": {
+        "enabled": true,
+        "base_url": "https://data.sec.gov/submissions/",
+        "api_key": "",
+        "timeout_seconds": 20,
+        "requests_per_minute": 30,
+        "retries": 2,
+        "max_queries": 100,
+        "ttl_days": 1.0
+      },
+      "sec_company_facts": {
+        "enabled": true,
+        "base_url": "https://data.sec.gov/api/xbrl/companyfacts/",
+        "api_key": "",
+        "timeout_seconds": 20,
+        "requests_per_minute": 30,
+        "retries": 2,
+        "max_queries": 100,
+        "ttl_days": 1.0
+      },
+      "census_acs": {
+        "enabled": true,
+        "base_url": "https://api.census.gov/data/{year}/acs/acs5",
+        "api_key": "",
+        "timeout_seconds": 65,
+        "requests_per_minute": 30,
+        "retries": 2,
+        "max_queries": 100,
+        "ttl_days": 1.0
+      },
+      "data_gov_catalog": {
+        "enabled": true,
+        "base_url": "https://api.gsa.gov/technology/datagov/v4/search",
+        "api_key": "",
+        "timeout_seconds": 20,
+        "requests_per_minute": 30,
+        "retries": 2,
+        "max_queries": 100,
+        "ttl_days": 1.0
+      },
+      "bls_public_statistics": {
+        "enabled": true,
+        "base_url": "https://api.bls.gov/publicAPI/v2/timeseries/data/",
+        "api_key": "",
+        "timeout_seconds": 20,
+        "requests_per_minute": 30,
+        "retries": 2,
+        "max_queries": 100,
+        "ttl_days": 1.0
+      },
+      "bea_regional_statistics": {
+        "enabled": true,
+        "base_url": "https://apps.bea.gov/api/data/",
+        "api_key": "",
+        "timeout_seconds": 20,
+        "requests_per_minute": 30,
+        "retries": 2,
+        "max_queries": 100,
+        "ttl_days": 1.0
+      },
+      "fred_public_series": {
+        "enabled": true,
+        "base_url": "https://fred.stlouisfed.org/graph/fredgraph.csv",
+        "api_key": "",
+        "timeout_seconds": 20,
+        "requests_per_minute": 30,
+        "retries": 2,
+        "max_queries": 100,
+        "ttl_days": 1.0
+      },
+      "public_geo_reference": {
+        "enabled": true,
+        "base_url": "https://www.unitedstateszipcodes.org/",
+        "api_key": "",
+        "timeout_seconds": 20,
+        "requests_per_minute": 30,
+        "retries": 2,
+        "max_queries": 100,
+        "ttl_days": 1.0
+      },
+      "business_registry": {
+        "enabled": true,
+        "base_url": "https://data.ny.gov/resource/n9v6-gdp6.json",
+        "api_key": "",
+        "timeout_seconds": 20,
+        "requests_per_minute": 30,
+        "retries": 2,
+        "max_queries": 100,
+        "ttl_days": 1.0
+      },
+      "confirmed_web": {
+        "enabled": true,
+        "base_url": "",
+        "api_key": "",
+        "timeout_seconds": 20,
+        "requests_per_minute": 30,
+        "retries": 2,
+        "max_queries": 100,
+        "ttl_days": 1.0
+      },
+      "whitepages": {
+        "enabled": false,
+        "base_url": "https://api.whitepages.com",
+        "api_key": "",
+        "timeout_seconds": 20,
+        "requests_per_minute": 30,
+        "retries": 0,
+        "max_queries": 10,
+        "ttl_days": 1.0
+      },
+      "third_party": {
+        "enabled": false,
+        "base_url": "",
+        "api_key": "",
+        "timeout_seconds": 20,
+        "requests_per_minute": 30,
+        "retries": 0,
+        "max_queries": 10,
+        "ttl_days": 1.0
+      }
+    },
+    "user_agent": ""
+  },
+  "bitbrowser": {
+    "base_url": "http://127.0.0.1:54345",
+    "timeout_seconds": 10,
+    "api_key": "",
+    "enabled": true
+  },
+  "application_name": "聚财Pro MT",
+  "data_directory": "~/JuCaiV2",
+  "import": {
+    "batch_size": 5000
+  },
+  "web_verification": {
+    "enabled": true,
+    "max_records_per_run": 100,
+    "max_phone_records_per_run": 1000000,
+    "timeout_seconds": 12,
+    "description": "对明确标注为企业/机构的记录检索公开网页，并对筛选匹配记录中的每个电话号码单独进行公开网页精确号码搜索；不进行姓名反向搜索或持有人身份推断。"
+  }
+}
