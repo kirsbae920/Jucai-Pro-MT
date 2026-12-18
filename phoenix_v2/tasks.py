@@ -100,8 +100,15 @@ class Tasks:
             try:
                 value = fn()
             except Exception as e:
-                logging.getLogger("聚财MAX-MT").warning("%s %s", tag, type(e).__name__)
-                self.bridge.done.emit(tag, None, str(e)[:250])
+                # Keep the full traceback in CI/runtime logs. Previously only the
+                # exception class was logged, hiding the real cause behind the
+                # GUI's generic _task_failure callback.
+                logging.getLogger("聚财MAX-MT").exception(
+                    "后台任务 %s 执行失败：%s: %s", tag, type(e).__name__, e
+                )
+                self.bridge.done.emit(
+                    tag, None, f"{type(e).__name__}: {e}"[:1000]
+                )
             else:
                 self.bridge.done.emit(tag, value, "")
 
