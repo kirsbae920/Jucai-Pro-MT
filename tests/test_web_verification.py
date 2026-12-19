@@ -41,14 +41,48 @@ class WebVerificationTests(unittest.TestCase):
         def fetcher(url,**kw):
             return {'final_url':url,'http_status':200,'title':'Public number','description':'Public page'}
         out=verify_phone_run(self.db,1,searcher=searcher,fetcher=fetcher)
-        self.assertEqual(out['checked'],3)
-        self.assertEqual(set(queries),{'"14155550123"','"442071838750"','"61293744000"'})
+        self.assertEqual(out['checked'],2)
+        self.assertEqual(set(queries),{'"14155550123"','"442071838750"'})
         c=sqlite3.connect(self.db)
         rows=c.execute('SELECT phone,status,results_json FROM mt_phone_web_verification ORDER BY phone').fetchall()
         c.close()
-        self.assertEqual(len(rows),3)
+        self.assertEqual(len(rows),2)
         self.assertTrue(all('不代表号码持有人' in row[1] for row in rows))
         self.assertTrue(all('https://example.com' in row[2] for row in rows))
+
+    def test_quota_and_progress(self):
+        for limit in (0, 1):
+            calls = []
+            progress = []
+            result = verify_phone_run(self.db, 1, max_records=limit,
+                searcher=lambda q, **kw: calls.append(q) or [],
+                progress=lambda n, total: progress.append((n, total)))
+            self.assertEqual(result, {"checked": limit, "eligible": limit})
+            self.assertEqual(calls, ['"14155550123"'][:limit])
+            self.assertEqual(progress, [(1, 1)][:limit])
+
+    def test_consent_and_pending_status(self):
+        for status, consent, flag in [('denied', 0, 1), ('unknown', 0, 1), ('confirmed', 1, 2)]:
+            c = sqlite3.connect(self.db)
+            c.execute("UPDATE contacts SET consent_status=?,consent=?", (status, consent))
+            c.execute("UPDATE mt_matches SET status=?", (flag,))
+            c.commit()
+            c.close()
+            calls = []
+            for verify in (verify_run, verify_phone_run):
+                result = verify(self.db, 1, searcher=lambda q, **kw: calls.append(q) or [])
+                self.assertEqual(result['checked'], 0)
+            self.assertEqual(calls, [])
+
+    def test_missing_phone_does_not_consume_quota(self):
+        c = sqlite3.connect(self.db)
+        c.execute("""UPDATE contacts SET phone='',raw_payload='{"phone":null}' WHERE id=1""")
+        c.commit()
+        c.close()
+        calls = []
+        verify_phone_run(self.db, 1, max_records=1, searcher=lambda q, **kw: calls.append(q) or [])
+        self.assertEqual(calls, ['"442071838750"'])
+
     def test_company_requires_explicit_organization_field(self):
         self.assertEqual(_company('{"name":"Ada"}','Ada'),'')
         self.assertEqual(_company('{"business_name":"Acme"}'),'Acme')

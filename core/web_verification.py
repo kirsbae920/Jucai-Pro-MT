@@ -125,7 +125,7 @@ def _company(payload, fallback_name=''):
     except (ValueError,TypeError): data={}
     if not isinstance(data,dict): return ''
     for k,v in data.items():
-        if str(k).casefold().strip() in BUSINESS_KEYS and str(v).strip(): return str(v).strip()[:200]
+        if str(k).casefold().strip() in BUSINESS_KEYS and v is not None and str(v).strip(): return str(v).strip()[:200]
     return ''
 
 def ensure_schema(c):
@@ -134,18 +134,36 @@ def ensure_schema(c):
       status TEXT NOT NULL, results_json TEXT NOT NULL, checked_at TEXT NOT NULL,
       PRIMARY KEY(run_id,contact_id))''')
 
+def _eligible_rows(c, run_id, max_records, field, extract, stop):
+    """Apply the quota only to matched, confirmed records with usable input."""
+    limit = max(0, int(max_records))
+    if not limit:
+        return []
+    rows = c.execute(f"""SELECT c.id,c.{field},c.raw_payload FROM mt_matches m
+        JOIN contacts c ON c.id=m.id
+        WHERE m.run=? AND m.status=1 AND c.consent=1 AND c.consent_status='confirmed'
+        ORDER BY m.id""", (run_id,))
+    selected = []
+    for contact_id, fallback, payload in rows:
+        if stop.is_set():
+            break
+        value = extract(payload, fallback)
+        if value:
+            selected.append((contact_id, value))
+            if len(selected) >= limit:
+                break
+    return selected
+
+
 def verify_run(db_path, run_id, *, stop=None, max_records=100, timeout=12, progress=None, searcher=None, fetcher=None):
     stop=stop or threading.Event(); searcher=searcher or search_public_web; fetcher=fetcher or fetch_public_page
     c=sqlite3.connect(str(db_path),timeout=20); c.row_factory=sqlite3.Row
     try:
         ensure_schema(c)
-        rows=c.execute('''SELECT c.id,c.name,c.raw_payload FROM mt_matches m JOIN contacts c ON c.id=m.id
-                          WHERE m.run=? AND m.status=1 ORDER BY m.id LIMIT ?''',(run_id,max(1,min(int(max_records),1000)))).fetchall()
+        rows = _eligible_rows(c, run_id, min(int(max_records), 1000), "name", _company, stop)
         checked=0
-        for row in rows:
+        for contact_id, company in rows:
             if stop.is_set(): break
-            company=_company(row['raw_payload'],row['name'])
-            if not company: continue
             evidence=[]; status='未找到公开网页证据'
             try:
                 hits=searcher('"'+company.replace('"','')+'" company official website',timeout=timeout,max_results=5)
@@ -164,7 +182,7 @@ def verify_run(db_path, run_id, *, stop=None, max_records=100, timeout=12, progr
                 status='联网查询失败：'+type(exc).__name__
                 evidence=[{'error':str(exc)[:300]}]
             c.execute('''INSERT OR REPLACE INTO mt_web_verification VALUES(?,?,?,?,?,?)''',
-                (run_id,row['id'],company,status,json.dumps(evidence,ensure_ascii=False),datetime.now(timezone.utc).isoformat(timespec='seconds')))
+                (run_id,contact_id,company,status,json.dumps(evidence,ensure_ascii=False),datetime.now(timezone.utc).isoformat(timespec='seconds')))
             checked+=1
             if progress: progress(checked,len(rows))
             c.commit()
@@ -180,7 +198,7 @@ def _phone(payload, fallback=""):
         data = {}
     if isinstance(data, dict):
         for key, value in data.items():
-            if str(key).casefold().strip() in PHONE_KEYS and str(value).strip():
+            if str(key).casefold().strip() in PHONE_KEYS and value is not None and str(value).strip():
                 return str(value).strip()[:80]
     return str(fallback or "").strip()[:80]
 
@@ -201,16 +219,12 @@ def verify_phone_run(db_path, run_id, *, stop=None, max_records=10000, timeout=1
           run_id INTEGER NOT NULL, contact_id INTEGER NOT NULL, phone TEXT NOT NULL,
           status TEXT NOT NULL, results_json TEXT NOT NULL, checked_at TEXT NOT NULL,
           PRIMARY KEY(run_id,contact_id))""")
-        total = c.execute("SELECT count(*) FROM mt_matches WHERE run=?", (run_id,)).fetchone()[0]
-        rows = c.execute("""SELECT c.id,c.phone,c.raw_payload FROM mt_matches m
-          JOIN contacts c ON c.id=m.id WHERE m.run=? ORDER BY m.id""", (run_id,))
+        rows = _eligible_rows(c, run_id, max_records, "phone", _phone, stop)
+        total = len(rows)
         checked = 0
-        for row in rows:
+        for contact_id, phone in rows:
             if stop.is_set():
                 break
-            phone = _phone(row["raw_payload"], row["phone"])
-            if not phone:
-                continue
             digits = re.sub(r"\D", "", phone)
             evidence = []
             if not 7 <= len(digits) <= 15:
@@ -235,7 +249,7 @@ def verify_phone_run(db_path, run_id, *, stop=None, max_records=10000, timeout=1
                     status = "联网查询失败：" + type(exc).__name__
                     evidence = [{"error": str(exc)[:300]}]
             c.execute("""INSERT OR REPLACE INTO mt_phone_web_verification
-              VALUES(?,?,?,?,?,?)""", (run_id, row["id"], phone, status,
+              VALUES(?,?,?,?,?,?)""", (run_id, contact_id, phone, status,
               json.dumps(evidence, ensure_ascii=False),
               datetime.now(timezone.utc).isoformat(timespec="seconds")))
             checked += 1
